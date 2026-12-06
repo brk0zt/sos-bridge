@@ -1,4 +1,5 @@
 import AlertCard from './AlertCard.jsx';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 export default function AlertList({ alerts, selectedId, onSelect, now, total }) {
@@ -7,7 +8,10 @@ export default function AlertList({ alerts, selectedId, onSelect, now, total }) 
   return (
     <section className="alert-panel" aria-label={t('dashboard.alertsAria')}>
       <div className="panel-heading">
-        <h2>{t('dashboard.priorityQueue')}</h2>
+        <span className="section-mark" title={t('dashboard.priorityQueue')}>
+          <Icon name="list" size={18} />
+        </span>
+        <span className="sr-only">{t('dashboard.priorityQueue')}</span>
         <span className="panel-meta mono">{alerts.length}/{total}</span>
       </div>
 

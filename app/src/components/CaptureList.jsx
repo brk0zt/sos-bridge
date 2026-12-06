@@ -1,4 +1,5 @@
 import { formatRelative } from '@sos-bridge/i18n';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 const STATUS_KEY = {
@@ -13,7 +14,10 @@ export default function CaptureList({ packets, now }) {
   return (
     <section className="card capture-card" aria-label={t('relay.capturesAria')}>
       <div className="card-head">
-        <h2>{t('relay.bleCaptures')}</h2>
+        <span className="section-mark" title={t('relay.bleCaptures')}>
+          <Icon name="radio" size={18} />
+        </span>
+        <span className="sr-only">{t('relay.bleCaptures')}</span>
         <span className="pill pill-scan">
           <span className="scan-dot" />
           {t('relay.scanning')}

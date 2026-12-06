@@ -3,6 +3,7 @@ import {
   formatVictimCode,
   triageMeta,
 } from '../format.js';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 export default function AlertCard({ alert, selected, onSelect, now }) {
@@ -35,16 +36,25 @@ export default function AlertCard({ alert, selected, onSelect, now }) {
       <div className="alert-victim mono">{formatVictimCode(alert.victimId)}</div>
 
       <div className="alert-facts">
-        <span>
-          <em>{t('dashboard.blood')}</em>
+        <span title={t('dashboard.blood')}>
+          <em>
+            <Icon name="droplet" size={12} />
+            <span className="sr-only">{t('dashboard.blood')}</span>
+          </em>
           <b>{alert.bloodType === 'unknown' ? t('common.unknown') : alert.bloodType}</b>
         </span>
-        <span className={batteryTone}>
-          <em>{t('dashboard.battery')}</em>
+        <span className={batteryTone} title={t('dashboard.battery')}>
+          <em>
+            <Icon name="battery" size={12} />
+            <span className="sr-only">{t('dashboard.battery')}</span>
+          </em>
           <b>{battery === null ? '—' : `${battery}%`}</b>
         </span>
-        <span>
-          <em>{t('dashboard.floor')}</em>
+        <span title={t('dashboard.floor')}>
+          <em>
+            <Icon name="floor" size={12} />
+            <span className="sr-only">{t('dashboard.floor')}</span>
+          </em>
           <b>{formatFloor(alert.floorEstimate, t)}</b>
         </span>
       </div>

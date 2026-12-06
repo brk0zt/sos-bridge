@@ -1,11 +1,14 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { readJson, writeJson } from '../lib/storage.js';
 
 const FIX_KEY = 'sos.lastFix';
 
 /**
- * One-shot high-accuracy GPS fix with a cached last-known position. A cached
- * fix is valuable in a collapsed building where a new lock may never happen.
+ * High-accuracy GPS fix with a cached last-known position.
+ *
+ * The app asks for a fix as soon as it mounts — a victim should not have to
+ * discover a button before their position is attached to an SOS. A cached fix
+ * is still valuable in a collapsed building where a new lock may never happen.
  */
 export function useGeolocation() {
   const [fix, setFixState] = useState(() => readJson(FIX_KEY, null));
@@ -41,6 +44,29 @@ export function useGeolocation() {
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
     );
   }, [setFix]);
+
+  // Automatic first attempt. Browsers that remember a previous "denied" answer
+  // would reject instantly, so skip the wasted prompt in that case.
+  useEffect(() => {
+    let cancelled = false;
+    async function autoLocate() {
+      try {
+        const permission = await navigator.permissions?.query({ name: 'geolocation' });
+        if (cancelled) return;
+        if (permission?.state === 'denied') {
+          setStatus('denied');
+          return;
+        }
+      } catch {
+        // Permissions API unavailable — fall through to the plain request.
+      }
+      if (!cancelled) request();
+    }
+    autoLocate();
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
 
   const setManual = useCallback(
     (lat, lng) => {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { formatCoords } from '@sos-bridge/i18n';
 import { triageMeta } from '../format.js';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 const WIDTH = 100;
@@ -46,7 +47,10 @@ export default function IncidentMap({ alerts, selectedId, onSelect }) {
   return (
     <section className="map-panel panel" aria-label={t('dashboard.mapAria')}>
       <div className="panel-heading">
-        <h2>{t('dashboard.incidentMap')}</h2>
+        <span className="section-mark" title={t('dashboard.incidentMap')}>
+          <Icon name="map" size={18} />
+        </span>
+        <span className="sr-only">{t('dashboard.incidentMap')}</span>
         <span className="panel-meta mono">
           {t('dashboard.located', { count: points.length })}
           {withoutGps > 0 ? ` · ${t('dashboard.noGpsCount', { count: withoutGps })}` : ''}

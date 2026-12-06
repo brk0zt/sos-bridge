@@ -1,4 +1,5 @@
 import { formatClock } from '@sos-bridge/i18n';
+import Icon from './Icon.jsx';
 import LocaleSwitch from './LocaleSwitch.jsx';
 import { useI18n } from '../i18n.jsx';
 
@@ -15,12 +16,7 @@ export default function Header({ status, keyInfo, onReset, resetting, now }) {
     <header className="header">
       <div className="brand">
         <div className="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="34" height="34">
-            <path d="M20 34V17" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-            <circle cx="20" cy="12" r="3.4" fill="currentColor" />
-            <path d="M9 20a11 11 0 0 1 22 0" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".55" />
-            <path d="M4 24a16 16 0 0 1 32 0" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".28" />
-          </svg>
+          <Icon name="logo" size={26} />
         </div>
         <div>
           <div className="brand-title">
@@ -54,7 +50,8 @@ export default function Header({ status, keyInfo, onReset, resetting, now }) {
           disabled={resetting}
           title={t('dashboard.resetTitle')}
         >
-          {resetting ? t('dashboard.clearing') : t('dashboard.reset')}
+          <Icon name="reset" size={14} />
+          <span>{resetting ? t('dashboard.clearing') : t('dashboard.reset')}</span>
         </button>
       </div>
     </header>

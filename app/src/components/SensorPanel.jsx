@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { estimateFloor, pressureToAltitudeM } from '@sos-bridge/protocol';
-import { formatFloor, formatRelative } from '@sos-bridge/i18n';
+import { estimateFloor } from '@sos-bridge/protocol';
+import { formatCoords, formatFloor, formatRelative } from '@sos-bridge/i18n';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 const GPS_STATUS_KEY = {
@@ -13,6 +14,12 @@ const GPS_STATUS_KEY = {
   unavailable: 'gpsUnavailable',
 };
 
+const ALTITUDE_SOURCE_KEY = {
+  gps: 'altitudeAuto',
+  sensor: 'altitudeSensor',
+  ground: 'groundRef',
+};
+
 export default function SensorPanel({
   fix,
   gpsStatus,
@@ -21,10 +28,8 @@ export default function SensorPanel({
   batteryPct,
   onBatteryChange,
   batterySupported,
-  pressure,
-  onPressureChange,
   altitudeM,
-  onAltitudeChange,
+  altitudeSource,
   groundAltitudeM,
 }) {
   const { t, locale } = useI18n();
@@ -36,17 +41,9 @@ export default function SensorPanel({
     setLngDraft(fix ? String(fix.lng) : '');
   }, [fix?.lat, fix?.lng]);
 
-  const pressureValue = Number(pressure);
-  let derivedAltitude = null;
-  try {
-    derivedAltitude = Math.round(pressureToAltitudeM(pressureValue));
-  } catch {
-    derivedAltitude = null;
-  }
-
-  const altitudeValue = altitudeM === '' ? null : Number(altitudeM);
+  const altitudeValue = Number.isFinite(altitudeM) ? altitudeM : null;
   const floor =
-    Number.isFinite(altitudeValue) && groundAltitudeM !== null
+    altitudeValue !== null && groundAltitudeM !== null
       ? estimateFloor(altitudeValue, groundAltitudeM)
       : null;
 
@@ -60,138 +57,111 @@ export default function SensorPanel({
 
   return (
     <div className="sensor-panel">
-      <div className="sensor-block">
-        <div className="sensor-head">
-          <span className="field-label">{t('sensor.location')}</span>
+      <section className="sensor-block">
+        <header className="sensor-head">
+          <span className="section-mark" title={t('sensor.location')}>
+            <Icon name={fix ? 'pin' : 'pinOff'} size={17} />
+          </span>
+          <span className="sr-only">{t('sensor.location')}</span>
           <span className={`sensor-status status-${gpsStatus}`}>
             {t(`sensor.${GPS_STATUS_KEY[gpsStatus] ?? 'gpsUnavailable'}`)}
           </span>
-        </div>
-        <button type="button" className="sensor-button" onClick={onLocate}>
-          {gpsStatus === 'locating' ? t('sensor.locating') : t('sensor.locate')}
-        </button>
-        <div className="coord-row">
-          <label>
-            <span>{t('sensor.latitude')}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.0000001"
-              value={latDraft}
-              onChange={(event) => setLatDraft(event.target.value)}
-              onBlur={commitManual}
-              placeholder="37.5753"
-            />
-          </label>
-          <label>
-            <span>{t('sensor.longitude')}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.0000001"
-              value={lngDraft}
-              onChange={(event) => setLngDraft(event.target.value)}
-              onBlur={commitManual}
-              placeholder="37.3229"
-            />
-          </label>
-        </div>
-        <p className="sensor-note">
-          {fix ? (
-            <>
-              {fix.source === 'manual' ? t('sensor.fixManual') : t('sensor.fixCached')}
-              {' · '}
-              {fix.accuracy ? `${t('sensor.accuracy', { m: fix.accuracy })} · ` : ''}
-              {formatRelative(fix.capturedAt, locale)}
-            </>
-          ) : (
-            t('sensor.noCoords')
-          )}
-        </p>
-      </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onLocate}
+            title={t('sensor.refresh')}
+            aria-label={t('sensor.refresh')}
+          >
+            <Icon name="refresh" size={16} />
+          </button>
+        </header>
 
-      <div className="sensor-block">
-        <div className="sensor-head">
-          <span className="field-label">{t('sensor.battery')}</span>
+        <p className="sensor-value mono">{formatCoords(fix?.lat ?? null, fix?.lng ?? null, t)}</p>
+        <p className="sensor-note">
+          {fix?.accuracy ? `${t('sensor.accuracy', { m: fix.accuracy })} · ` : ''}
+          {fix?.capturedAt ? formatRelative(fix.capturedAt, locale) : t('sensor.noCoords')}
+        </p>
+
+        <details className="sensor-details">
+          <summary>
+            <Icon name="pencil" size={13} />
+            {t('sensor.details')}
+          </summary>
+          <div className="coord-row">
+            <label>
+              <span>{t('sensor.latitude')}</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.0000001"
+                value={latDraft}
+                onChange={(event) => setLatDraft(event.target.value)}
+                onBlur={commitManual}
+                placeholder="37.5753"
+              />
+            </label>
+            <label>
+              <span>{t('sensor.longitude')}</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.0000001"
+                value={lngDraft}
+                onChange={(event) => setLngDraft(event.target.value)}
+                onBlur={commitManual}
+                placeholder="37.3229"
+              />
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <section className="sensor-block">
+        <header className="sensor-head">
+          <span className="section-mark" title={t('sensor.battery')}>
+            <Icon name="battery" size={17} />
+          </span>
+          <span className="sr-only">{t('sensor.battery')}</span>
           <span className="sensor-status">
             {batterySupported ? t('sensor.deviceSensor') : t('sensor.manualValue')}
           </span>
-        </div>
-        <div className="battery-row">
-          <input
-            type="range"
-            min="1"
-            max="100"
-            step="1"
-            value={batteryPct}
-            onChange={(event) => onBatteryChange(Number(event.target.value))}
-            aria-label={t('sensor.batteryAria')}
-          />
-          <strong className={`mono ${batteryPct < 15 ? 'text-critical' : batteryPct < 40 ? 'text-injured' : ''}`}>
+          <strong
+            className={`sensor-badge mono ${batteryPct < 15 ? 'is-critical' : batteryPct < 40 ? 'is-low' : ''}`}
+          >
             {batteryPct}%
           </strong>
-        </div>
-        <p className="sensor-note">{t('sensor.batteryNote')}</p>
-      </div>
+        </header>
+        <input
+          type="range"
+          min="1"
+          max="100"
+          step="1"
+          value={batteryPct}
+          onChange={(event) => onBatteryChange(Number(event.target.value))}
+          aria-label={t('sensor.batteryAria')}
+        />
+      </section>
 
-      <div className="sensor-block">
-        <div className="sensor-head">
-          <span className="field-label">{t('sensor.barometer')}</span>
+      <section className="sensor-block">
+        <header className="sensor-head">
+          <span className="section-mark" title={t('sensor.altitude')}>
+            <Icon name="altitude" size={17} />
+          </span>
+          <span className="sr-only">{t('sensor.altitude')}</span>
           <span className="sensor-status">{formatFloor(floor, t)}</span>
-        </div>
-        <div className="pressure-row">
-          <label>
-            <span>{t('sensor.pressure')}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min="300"
-              max="1100"
-              step="0.1"
-              value={pressure}
-              onChange={(event) => {
-                const next = event.target.value;
-                onPressureChange(next);
-                try {
-                  onAltitudeChange(String(Math.round(pressureToAltitudeM(Number(next)))));
-                } catch {
-                  // keep the previous altitude until the value is valid
-                }
-              }}
-            />
-          </label>
-          <span className="pressure-arrow" aria-hidden="true">→</span>
-          <div className="pressure-derived">
-            <span>{t('sensor.altitude')}</span>
-            <strong className="mono">{derivedAltitude === null ? '—' : `${derivedAltitude} m`}</strong>
-          </div>
-        </div>
-        <div className="altitude-row">
-          <label>
-            <span>{t('sensor.altitudeSent')}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              step="1"
-              min="-500"
-              max="9000"
-              value={altitudeM}
-              onChange={(event) => onAltitudeChange(event.target.value)}
-              placeholder={t('sensor.noBarometer')}
-            />
-          </label>
-          {fix?.altitude !== null && fix?.altitude !== undefined && (
-            <button
-              type="button"
-              className="sensor-button compact"
-              onClick={() => onAltitudeChange(String(fix.altitude))}
-            >
-              GPS {fix.altitude} m
-            </button>
-          )}
-        </div>
-        <p className="sensor-note">{t('sensor.groundRef', { m: groundAltitudeM })}</p>
-      </div>
+          <strong className="sensor-badge mono">
+            {altitudeValue === null ? '—' : `${Math.round(altitudeValue)} m`}
+          </strong>
+        </header>
+        <p className="sensor-note">
+          {altitudeValue === null
+            ? t('sensor.altitudeUnknown')
+            : t(`sensor.${ALTITUDE_SOURCE_KEY[altitudeSource] ?? 'altitudeUnknown'}`, {
+                m: groundAltitudeM ?? '—',
+              })}
+        </p>
+      </section>
     </div>
   );
 }

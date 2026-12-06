@@ -132,7 +132,7 @@ export default function SosSummary({ receipt, fix, lowPower, onClose }) {
 
             <div className="bento-metric" title={t('blood.label')}>
               <Icon name="droplet" size={15} />
-              <span className="sr-only">{t('blood.label')}</span>
+              <span className="bento-label">{t('blood.label')}</span>
               <strong className="bento-value mono">{blood}</strong>
             </div>
 
@@ -197,8 +197,8 @@ export default function SosSummary({ receipt, fix, lowPower, onClose }) {
                     <Icon name="pin" size={15} />
                   </span>
                   <span className="bento-source" title={source}>
-                    <Icon name={fix?.source === 'manual' ? 'pencil' : 'signal'} size={14} />
-                    <span className="sr-only">{source}</span>
+                    <Icon name={fix?.source === 'manual' ? 'pencil' : 'signal'} size={13} />
+                    <span>{source}</span>
                   </span>
                 </span>
                 {accuracy && (

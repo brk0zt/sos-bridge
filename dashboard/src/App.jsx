@@ -281,10 +281,6 @@ export default function App() {
 
       <footer className="app-footer">
         <span>{t('dashboard.footer')}</span>
-        <span className="mono">
-          {keyInfo?.algorithm ?? t('dashboard.keyLoading')} ·{' '}
-          {keyInfo?.keyId ? t('dashboard.keyLabel', { id: keyInfo.keyId }) : '—'}
-        </span>
       </footer>
     </div>
   );

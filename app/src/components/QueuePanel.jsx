@@ -1,4 +1,5 @@
 import { formatClock, formatRelative } from '@sos-bridge/i18n';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 export default function QueuePanel({
@@ -17,7 +18,10 @@ export default function QueuePanel({
   return (
     <section className="card queue-card" aria-label={t('relay.queueAria')}>
       <div className="card-head">
-        <h2>{t('relay.offlineQueue')}</h2>
+        <span className="section-mark" title={t('relay.offlineQueue')}>
+          <Icon name="queue" size={18} />
+        </span>
+        <span className="sr-only">{t('relay.offlineQueue')}</span>
         <span className={`pill ${pending ? 'pill-warn' : ''}`}>
           {t(pending === 1 ? 'relay.queueCountOne' : 'relay.queueCountMany', {
             count: pending,

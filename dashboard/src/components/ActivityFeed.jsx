@@ -1,4 +1,5 @@
 import { formatClock } from '@sos-bridge/i18n';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 export default function ActivityFeed({ items }) {
@@ -7,7 +8,10 @@ export default function ActivityFeed({ items }) {
   return (
     <section className="activity-panel panel" aria-label={t('dashboard.activity')}>
       <div className="panel-heading">
-        <h2>{t('dashboard.activity')}</h2>
+        <span className="section-mark" title={t('dashboard.activity')}>
+          <Icon name="activity" size={18} />
+        </span>
+        <span className="sr-only">{t('dashboard.activity')}</span>
         <span className="panel-meta mono">{t('dashboard.liveTag')}</span>
       </div>
       {items.length === 0 ? (

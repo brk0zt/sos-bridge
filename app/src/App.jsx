@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import RelayMode from './modes/RelayMode.jsx';
 import VictimMode from './modes/VictimMode.jsx';
+import Icon from './components/Icon.jsx';
 import LocaleSwitch from './components/LocaleSwitch.jsx';
 import { useAuthorityKey } from './hooks/useAuthorityKey.js';
 import { useI18n } from './i18n.jsx';
@@ -115,11 +116,9 @@ export default function App() {
       )}
 
       <footer className="app-foot">
-        <span>{t('app.footer')}</span>
-        <span className="mono">
-          {authority.status === 'ready'
-            ? `${authority.keyId} · ${authority.algorithm}`
-            : t('app.keyUnavailable')}
+        <span className="foot-secure">
+          <Icon name="shield" size={14} />
+          {t('app.footer')}
         </span>
       </footer>
     </div>

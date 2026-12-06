@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   chunkEnvelope,
   deriveVictimId,
@@ -18,11 +18,12 @@ import SensorPanel from '../components/SensorPanel.jsx';
 import SosButton from '../components/SosButton.jsx';
 import SosSummary from '../components/SosSummary.jsx';
 import TriagePicker from '../components/TriagePicker.jsx';
+import Icon from '../components/Icon.jsx';
+import { useBarometer } from '../hooks/useBarometer.js';
 import { useBattery } from '../hooks/useBattery.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useI18n } from '../i18n.jsx';
-import { formatCode } from '../lib/format.js';
 import { readString, writeString } from '../lib/storage.js';
 
 const MAX_REPEATS = 10;
@@ -45,8 +46,6 @@ export default function VictimMode({ authority, lowPower }) {
   const [conditions, setConditions] = useState([]);
   const [battery, setBattery] = useState(62);
   const [batteryTouched, setBatteryTouched] = useState(false);
-  const [pressure, setPressure] = useState('940');
-  const [altitudeM, setAltitudeM] = useState(() => String(Math.round(pressureToAltitudeM(940))));
   const [receipt, setReceipt] = useState(null);
   const [sendSeq, setSendSeq] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -59,7 +58,31 @@ export default function VictimMode({ authority, lowPower }) {
   const sendSosRef = useRef(null);
   const { fix, status: gpsStatus, request, setManual } = useGeolocation();
   const { pct: deviceBattery, supported: batterySupported } = useBattery();
+  const pressureHpa = useBarometer();
   useWakeLock(!lowPower);
+
+  // Altitude is fully automatic: barometric sensor when the browser exposes one,
+  // otherwise the GPS altitude, otherwise the known ground reference.
+  const pressureAltitude = useMemo(() => {
+    if (!Number.isFinite(pressureHpa)) return null;
+    try {
+      return Math.round(pressureToAltitudeM(pressureHpa));
+    } catch {
+      return null;
+    }
+  }, [pressureHpa]);
+
+  const altitudeSource = pressureAltitude !== null
+    ? 'sensor'
+    : Number.isFinite(fix?.altitude)
+      ? 'gps'
+      : Number.isFinite(authority.groundAltitudeM)
+        ? 'ground'
+        : null;
+
+  const altitudeM = pressureAltitude
+    ?? (Number.isFinite(fix?.altitude) ? Math.round(fix.altitude) : null)
+    ?? (Number.isFinite(authority.groundAltitudeM) ? Math.round(authority.groundAltitudeM) : null);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +126,7 @@ export default function VictimMode({ authority, lowPower }) {
         batteryPct: Number.isFinite(battery) ? battery : null,
         lat: fix?.lat ?? null,
         lng: fix?.lng ?? null,
-        altitudeM: altitudeM === '' ? null : Number(altitudeM),
+        altitudeM,
         createdAt: Date.now(),
       };
 
@@ -182,44 +205,28 @@ export default function VictimMode({ authority, lowPower }) {
         <div>
           <span className="eyebrow">{t('victim.eyebrow')}</span>
           <h1>{t('victim.title')}</h1>
-          <p className="mode-lede">{t('victim.lede')}</p>
-        </div>
-        <div className="node-id">
-          <span>{t('victim.node')}</span>
-          <strong className="mono">
-            {victimId ? formatCode(toHex(victimId)) : t('victim.deriving')}
-          </strong>
         </div>
       </header>
 
       {authority.status === 'error' && (
         <div className="banner banner-error" role="alert">
-          <strong>{t('victim.keyErrorTitle')}</strong> {t('victim.keyErrorPrefix')}{' '}
-          <code>npm run dev</code> {t('victim.keyErrorSuffix')}
-          {authority.error ? ` (${authority.error})` : ''}
+          <strong>{t('victim.keyErrorTitle')}</strong> {t('victim.keyErrorSuffix')}
         </div>
       )}
       {authority.degraded && (
-        <div className="banner banner-warn">
-          {t('victim.degraded', {
-            source:
-              authority.source === 'env'
-                ? t('victim.sourceBuildTime')
-                : t('victim.sourceCached'),
-            keyId: authority.keyId,
-          })}
-        </div>
+        <div className="banner banner-warn">{t('victim.degraded')}</div>
       )}
 
       <div className="victim-grid">
         <div className="victim-main">
           <section className="card sos-card">
             <div className="sos-card-head">
-              <span className="field-label">{t('victim.emergencyBroadcast')}</span>
+              <span className="section-mark on-color" title={t('victim.emergencyBroadcast')}>
+                <Icon name="alert" size={18} />
+              </span>
+              <span className="sr-only">{t('victim.emergencyBroadcast')}</span>
               <span className="pill">
-                {authority.status === 'ready'
-                  ? t('victim.keyReady', { keyId: authority.keyId })
-                  : t('victim.keyOffline')}
+                {authority.status === 'ready' ? t('victim.keyReady') : t('victim.keyOffline')}
               </span>
             </div>
 
@@ -231,10 +238,18 @@ export default function VictimMode({ authority, lowPower }) {
             />
 
             <div className="sos-facts">
-              <span className="mono">{t('victim.factPayload')}</span>
-              <span className="mono">{t('victim.factSealed')}</span>
-              <span className="mono">{t('victim.factFrames')}</span>
-              <span className="mono">AES-256-GCM</span>
+              <span>
+                <Icon name="pin" size={13} />
+                {t('victim.factLocation')}
+              </span>
+              <span>
+                <Icon name="medic" size={13} />
+                {t('victim.factMedical')}
+              </span>
+              <span>
+                <Icon name="signal" size={13} />
+                {t('victim.factOffline')}
+              </span>
             </div>
 
             {sendError && (
@@ -259,7 +274,10 @@ export default function VictimMode({ authority, lowPower }) {
         <div className="victim-side">
           <section className="card triage-card">
             <div className="card-head">
-              <h2>{t('victim.medicalTriage')}</h2>
+              <span className="section-mark" title={t('victim.medicalTriage')}>
+                <Icon name="medic" size={18} />
+              </span>
+              <span className="sr-only">{t('victim.medicalTriage')}</span>
             </div>
             <TriagePicker value={triage} onChange={setTriage} disabled={sending} />
             <BloodTypeSelect value={bloodType} onChange={setBloodType} disabled={sending} />
@@ -271,14 +289,10 @@ export default function VictimMode({ authority, lowPower }) {
 
           <section className="card sensor-card">
             <div className="card-head">
-              <h2>{t('victim.sensors')}</h2>
-              <span className="pill">
-                {gpsStatus === 'ok'
-                  ? t('victim.freshFix')
-                  : fix
-                    ? t('victim.cachedGps')
-                    : t('sensor.noFix')}
+              <span className="section-mark" title={t('victim.sensors')}>
+                <Icon name="pulse" size={18} />
               </span>
+              <span className="sr-only">{t('victim.sensors')}</span>
             </div>
             <SensorPanel
               fix={fix}
@@ -291,10 +305,8 @@ export default function VictimMode({ authority, lowPower }) {
                 setBattery(value);
               }}
               batterySupported={batterySupported}
-              pressure={pressure}
-              onPressureChange={setPressure}
               altitudeM={altitudeM}
-              onAltitudeChange={setAltitudeM}
+              altitudeSource={altitudeSource}
               groundAltitudeM={authority.groundAltitudeM}
             />
           </section>

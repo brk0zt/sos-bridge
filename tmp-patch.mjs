@@ -1,0 +1,7 @@
+﻿import fs from 'node:fs';
+let s = fs.readFileSync('tmp-visual.mjs','utf8');
+s = s.replace("await mVictim.waitForTimeout(600);\nawait mVictim.screenshot({ path: 'docs/screenshots/app-summary-360.png' });", "await mVictim.waitForTimeout(600);\nawait mVictim.screenshot({ path: 'docs/screenshots/app-summary-360.png' });");
+s = s.replace("await mVictim.waitForTimeout(400);\nawait mVictim.screenshot({ path: 'docs/screenshots/app-victim-360-full.png', fullPage: true });", "await mVictim.waitForTimeout(400);\nconst mobileLayout = await mVictim.evaluate(() => {\n  window.scrollTo(0, 0);\n  const rect = (sel) => {\n    const n = document.querySelector(sel);\n    return n ? { l: Math.round(n.getBoundingClientRect().left), r: Math.round(n.getBoundingClientRect().right), w: Math.round(n.getBoundingClientRect().width) } : null;\n  };\n  return {\n    scrollX: window.scrollX,\n    card: rect('.sos-card'),\n    button: rect('.sos-button'),\n    caption: rect('.sos-caption'),\n    facts: rect('.sos-facts'),\n    docW: document.documentElement.scrollWidth,\n  };\n});\nawait mVictim.screenshot({ path: 'docs/screenshots/app-victim-360-full.png', fullPage: true });");
+s = s.replace("console.log(JSON.stringify({ auto, summary, receipt, relayState, dashState, drill, mobileSummary, errors }, null, 2));", "console.log(JSON.stringify({ auto, summary, receipt, relayState, dashState, drill, mobileSummary, mobileLayout, errors }, null, 2));");
+fs.writeFileSync('tmp-visual.mjs', s);
+console.log('patched');

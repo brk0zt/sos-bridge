@@ -1,0 +1,52 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'protocol/**'
+      - 'i18n/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/apk.yml'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - run: npm ci
+
+      - name: Build web app
+        run: npm run build --workspace @sos-bridge/app
+        env:
+          # LAN address of the machine running `npm run dev:backend`.
+          # Override with the repo variable VITE_API_BASE if the IP changes.
+          VITE_API_BASE: ${{ vars.VITE_API_BASE || 'http://10.197.77.65:4000' }}
+
+      - name: Sync Capacitor
+        working-directory: app
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sos-bridge-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

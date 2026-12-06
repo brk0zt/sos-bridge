@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
 const PRESETS = [
@@ -26,7 +27,10 @@ export default function SimulatorPanel({ onRun, running, error, lastSummary }) {
   return (
     <section className="sim-panel panel" aria-label={t('dashboard.simulatorAria')}>
       <div className="panel-heading">
-        <h2>{t('dashboard.drill')}</h2>
+        <span className="section-mark" title={t('dashboard.drill')}>
+          <Icon name="play" size={18} />
+        </span>
+        <span className="sr-only">{t('dashboard.drill')}</span>
         <span className="panel-meta mono">demo</span>
       </div>
 
@@ -97,6 +101,7 @@ export default function SimulatorPanel({ onRun, running, error, lastSummary }) {
         </label>
 
         <button type="submit" className="primary-button simulate-button" disabled={running}>
+          <Icon name={running ? 'radio' : 'play'} size={15} />
           {running ? t('dashboard.broadcasting') : t('dashboard.simulate')}
         </button>
       </form>
