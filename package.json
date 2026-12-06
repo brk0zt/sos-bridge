@@ -1,0 +1,35 @@
+{
+  "name": "sos-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Afet Triyaj ve Uydu Köprüsü — BLE + simulated satellite bridge MVP",
+  "workspaces": [
+    "protocol",
+    "i18n",
+    "backend",
+    "simulator",
+    "dashboard",
+    "app"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:dashboard": "npm run dev --workspace dashboard",
+    "dev:app": "npm run dev --workspace app",
+    "simulate": "node simulator/src/cli.js",
+    "preview:mobile": "node scripts/mobile-preview.mjs",
+    "test": "node --test protocol/test/ i18n/test/ backend/test/ simulator/test/ app/test/",
+    "test:protocol": "node --test protocol/test/",
+    "test:i18n": "node --test i18n/test/",
+    "test:backend": "node --test backend/test/",
+    "test:simulator": "node --test simulator/test/",
+    "reset": "node backend/src/reset-cli.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
+}
