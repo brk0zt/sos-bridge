@@ -170,6 +170,12 @@ export function useRelayStation({ online }) {
       const heardAt = new Date().toISOString();
       const envelope = safeEnvelope(record.envelope);
       const tag = envelope && envelope.length >= 7 ? toHex(envelope.slice(3, 7)) : '—';
+      const hint =
+        record.locationHint &&
+        Number.isFinite(record.locationHint.lat) &&
+        Number.isFinite(record.locationHint.lng)
+          ? { lat: record.locationHint.lat, lng: record.locationHint.lng }
+          : null;
 
       upsertPacket(record.packetId, {
         status: 'receiving',
@@ -180,6 +186,7 @@ export function useRelayStation({ online }) {
         tag,
         heardAt,
         envelopeBytes: envelope?.length ?? null,
+        ...(hint ?? {}),
       });
 
       let completed = null;
@@ -208,6 +215,7 @@ export function useRelayStation({ online }) {
           queuedAt: new Date().toISOString(),
           status: 'queued',
           attempts: 0,
+          ...(hint ?? {}),
         });
         upsertPacket(record.packetId, {
           status: 'queued',

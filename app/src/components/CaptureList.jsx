@@ -28,7 +28,6 @@ export default function CaptureList({ packets, now }) {
         <div className="relay-empty">
           <span className="relay-empty-radar" aria-hidden="true" />
           <p>{t('relay.listening')}</p>
-          <p className="muted">{t('relay.emptyHint')}</p>
         </div>
       ) : (
         <ul className="capture-list">
@@ -63,9 +62,6 @@ export default function CaptureList({ packets, now }) {
                   })}
                 >
                   <span style={{ width: `${Math.max(4, progress)}%` }} />
-                </div>
-                <div className="chunk-label mono">
-                  {t('relay.chunks', { progress: packet.progress, count: packet.count })}
                 </div>
               </li>
             );

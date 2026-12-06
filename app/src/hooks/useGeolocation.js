@@ -69,7 +69,7 @@ export function useGeolocation() {
   }, [request]);
 
   const setManual = useCallback(
-    (lat, lng) => {
+    (lat, lng, extra = {}) => {
       setFix({
         lat,
         lng,
@@ -77,6 +77,7 @@ export function useGeolocation() {
         altitude: null,
         capturedAt: new Date().toISOString(),
         source: 'manual',
+        ...extra,
       });
       setStatus('manual');
     },

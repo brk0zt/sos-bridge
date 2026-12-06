@@ -5,7 +5,6 @@ import { useI18n } from '../i18n.jsx';
 export default function QueuePanel({
   queue,
   batches,
-  queueBytes,
   sending,
   online,
   error,
@@ -23,10 +22,7 @@ export default function QueuePanel({
         </span>
         <span className="sr-only">{t('relay.offlineQueue')}</span>
         <span className={`pill ${pending ? 'pill-warn' : ''}`}>
-          {t(pending === 1 ? 'relay.queueCountOne' : 'relay.queueCountMany', {
-            count: pending,
-            bytes: queueBytes,
-          })}
+          <Icon name="queue" size={11} /> {pending}
         </span>
       </div>
 
@@ -72,13 +68,12 @@ export default function QueuePanel({
         </button>
       </div>
 
-      <p className="sensor-note">
-        {online ? t('relay.linkOnlineNote') : t('relay.linkOfflineNote')}
-      </p>
-
       {batches.length > 0 && (
         <div className="batch-log">
-          <span className="field-label">{t('relay.forwardingLog')}</span>
+          <span className="field-label">
+            <Icon name="clock" size={12} />
+            <span className="sr-only">{t('relay.forwardingLog')}</span>
+          </span>
           <ul>
             {batches.map((batch) => (
               <li key={batch.id} className="mono">

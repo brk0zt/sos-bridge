@@ -973,68 +973,98 @@ input[type="range"]::-moz-range-thumb {
   padding: 0 10px 10px;
 }
 
-.incident-map {
-  width: 100%;
+.leaflet-map {
   height: 100%;
-  display: block;
   border-radius: 9px;
   border: 1px solid rgba(42, 26, 30, 0.9);
+  background: #0a0f17;
+  overflow: hidden;
 }
 
-.map-rings circle,
-.map-rings path {
-  fill: none;
-  stroke: rgba(214, 90, 105, 0.1);
-  stroke-width: 0.2;
-  stroke-dasharray: 1 1.4;
+.leaflet-map .leaflet-container {
+  height: 100%;
+  background: #0a0f17;
+  font-family: inherit;
 }
 
-.map-compass {
-  fill: var(--faint);
-  font-size: 2.6px;
-  font-family: var(--mono);
-  letter-spacing: 0.2em;
+.leaflet-map .leaflet-control-zoom a {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
 }
 
-.map-marker {
+.leaflet-map .leaflet-control-zoom a:hover {
+  background: var(--bg-soft);
+}
+
+.leaflet-map .leaflet-control-layers {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.leaflet-map .leaflet-control-layers-selector {
+  margin-top: 2px;
+}
+
+.leaflet-map .leaflet-control-attribution {
+  background: rgba(7, 10, 15, 0.72);
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.leaflet-map .leaflet-control-attribution a {
+  color: var(--muted);
+}
+
+.sos-pin {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
   cursor: pointer;
 }
 
-.marker-core {
-  fill: var(--tone);
-  stroke: rgba(4, 8, 14, 0.7);
-  stroke-width: 0.3;
-  transition: r 0.12s ease;
+.pin-body {
+  stroke: #ffffff;
+  stroke-width: 1.1;
+  transition: stroke-width 0.12s ease;
 }
 
-.marker-halo {
+.marker-critical .pin-body {
+  fill: var(--critical);
+}
+.marker-injured .pin-body {
+  fill: var(--injured);
+}
+.marker-conscious .pin-body {
+  fill: var(--conscious);
+}
+
+.pin-hole {
+  fill: #ffffff;
+}
+
+.pin-pulse {
   fill: none;
-  stroke: var(--tone);
-  stroke-width: 0.28;
-  opacity: 0.95;
-}
-
-.marker-pulse {
-  fill: var(--tone);
-  opacity: 0.3;
+  stroke: var(--critical);
+  stroke-width: 1.5;
+  opacity: 0.75;
   transform-box: fill-box;
   transform-origin: center;
-  animation: map-pulse 2.6s ease-out infinite;
+  animation: map-pulse 2.4s ease-out infinite;
 }
 
-.marker-critical {
-  --tone: var(--critical);
-}
-.marker-injured {
-  --tone: var(--injured);
-}
-.marker-conscious {
-  --tone: var(--conscious);
-}
-
-.map-marker.is-selected .marker-core {
+.pin-halo {
+  fill: none;
   stroke: #ffffff;
-  stroke-width: 0.4;
+  stroke-width: 1;
+  opacity: 0.9;
+}
+
+.sos-pin.is-selected .pin-body {
+  stroke-width: 2.4;
 }
 
 .map-empty {
@@ -1946,7 +1976,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--blue-ink);
 }
 
-.incident-map {
+.leaflet-map {
   border-color: var(--line);
   border-radius: 14px;
 }

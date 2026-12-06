@@ -44,8 +44,6 @@ export default function VictimMode({ authority, lowPower }) {
   const [triage, setTriage] = useState('injured');
   const [bloodType, setBloodType] = useState('unknown');
   const [conditions, setConditions] = useState([]);
-  const [battery, setBattery] = useState(62);
-  const [batteryTouched, setBatteryTouched] = useState(false);
   const [receipt, setReceipt] = useState(null);
   const [sendSeq, setSendSeq] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -101,10 +99,6 @@ export default function VictimMode({ authority, lowPower }) {
   }, [uuid]);
 
   useEffect(() => {
-    if (!batteryTouched && deviceBattery !== null) setBattery(deviceBattery);
-  }, [batteryTouched, deviceBattery]);
-
-  useEffect(() => {
     if (lowPower) setRepeat(false);
   }, [lowPower]);
 
@@ -123,7 +117,7 @@ export default function VictimMode({ authority, lowPower }) {
         triage,
         bloodType,
         chronicConditions: conditions,
-        batteryPct: Number.isFinite(battery) ? battery : null,
+        batteryPct: Number.isFinite(deviceBattery) ? deviceBattery : null,
         lat: fix?.lat ?? null,
         lng: fix?.lng ?? null,
         altitudeM,
@@ -150,6 +144,13 @@ export default function VictimMode({ authority, lowPower }) {
         envelope: toBase64Url(envelope),
         rssiHint: -55 - Math.round(Math.random() * 28),
         sentAt,
+        // Demo-only plaintext hint so the mock relay can pin the victim on its
+        // map. A real BLE build would carry this as a separate unencrypted
+        // advertisement or leave it inside the encrypted payload.
+        locationHint:
+          fix && Number.isFinite(fix.lat) && Number.isFinite(fix.lng)
+            ? { lat: fix.lat, lng: fix.lng }
+            : null,
       };
       mockBle.publish(broadcast);
 
@@ -259,16 +260,6 @@ export default function VictimMode({ authority, lowPower }) {
             )}
           </section>
 
-          {receipt && (
-            <PayloadReceipt
-              key={sendSeq}
-              receipt={receipt}
-              repeat={repeat}
-              onToggleRepeat={toggleRepeat}
-              repeatCount={repeatCount}
-              maxRepeats={MAX_REPEATS}
-            />
-          )}
         </div>
 
         <div className="victim-side">
@@ -299,11 +290,7 @@ export default function VictimMode({ authority, lowPower }) {
               gpsStatus={gpsStatus}
               onLocate={request}
               onManualFix={setManual}
-              batteryPct={battery}
-              onBatteryChange={(value) => {
-                setBatteryTouched(true);
-                setBattery(value);
-              }}
+              batteryPct={deviceBattery}
               batterySupported={batterySupported}
               altitudeM={altitudeM}
               altitudeSource={altitudeSource}
@@ -312,6 +299,17 @@ export default function VictimMode({ authority, lowPower }) {
           </section>
         </div>
       </div>
+
+      {receipt && (
+        <PayloadReceipt
+          receipt={receipt}
+          repeat={repeat}
+          onToggleRepeat={toggleRepeat}
+          repeatCount={repeatCount}
+          maxRepeats={MAX_REPEATS}
+          onClose={() => setReceipt(null)}
+        />
+      )}
 
       {summaryOpen && receipt && (
         <SosSummary

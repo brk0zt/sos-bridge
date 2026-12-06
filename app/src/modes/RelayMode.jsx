@@ -1,17 +1,35 @@
 import { useState } from 'react';
 import CaptureList from '../components/CaptureList.jsx';
 import LinkToggle from '../components/LinkToggle.jsx';
+import PinMap from '../components/PinMap.jsx';
 import QueuePanel from '../components/QueuePanel.jsx';
 import Icon from '../components/Icon.jsx';
 import { useRelayStation } from '../hooks/useRelayStation.js';
 import { formatDistance } from '@sos-bridge/protocol';
-import { formatClock } from '@sos-bridge/i18n';
+import { formatClock, formatCoords } from '@sos-bridge/i18n';
 import { useI18n } from '../i18n.jsx';
+
+const STAT_DEFS = [
+  { key: 'captures', icon: 'radio' },
+  { key: 'inQueue', icon: 'queue' },
+  { key: 'forwarded', icon: 'satellite' },
+  { key: 'decryptedByUs', icon: 'shield' },
+];
 
 export default function RelayMode({ now }) {
   const [online, setOnline] = useState(true);
   const station = useRelayStation({ online });
   const { t, locale } = useI18n();
+
+  const located = station.packets.filter(
+    (packet) => Number.isFinite(packet.lat) && Number.isFinite(packet.lng),
+  );
+  const statValues = {
+    captures: station.packets.length,
+    inQueue: station.queue.length,
+    forwarded: station.batches.reduce((sum, batch) => sum + batch.count, 0),
+    decryptedByUs: 0,
+  };
 
   return (
     <div className="mode-view relay-view">
@@ -43,6 +61,27 @@ export default function RelayMode({ now }) {
         </div>
 
         <aside className="relay-side">
+          {located.length > 0 && (
+            <section className="card relay-map-card">
+              <div className="card-head">
+                <span className="section-mark" title={t('relay.locations')}>
+                  <Icon name="map" size={18} />
+                </span>
+                <span className="sr-only">{t('relay.locations')}</span>
+              </div>
+              <PinMap
+                points={located.map((packet) => ({
+                  key: packet.packetId,
+                  lat: packet.lat,
+                  lng: packet.lng,
+                  tone: 'pin',
+                  title: `${packet.packetId} · ${formatCoords(packet.lat, packet.lng, t)}`,
+                }))}
+                height={190}
+              />
+            </section>
+          )}
+
           <section className="card relay-stat-card">
             <div className="card-head">
               <span className="section-mark" title={t('relay.bridgeStatus')}>
@@ -55,24 +94,12 @@ export default function RelayMode({ now }) {
               </span>
             </div>
             <div className="relay-stats">
-              <div>
-                <span>{t('relay.captures')}</span>
-                <strong className="mono">{station.packets.length}</strong>
-              </div>
-              <div>
-                <span>{t('relay.inQueue')}</span>
-                <strong className="mono">{station.queue.length}</strong>
-              </div>
-              <div>
-                <span>{t('relay.forwarded')}</span>
-                <strong className="mono">
-                  {station.batches.reduce((sum, batch) => sum + batch.count, 0)}
-                </strong>
-              </div>
-              <div>
-                <span>{t('relay.decryptedByUs')}</span>
-                <strong className="mono text-conscious">0</strong>
-              </div>
+              {STAT_DEFS.map((stat) => (
+                <div key={stat.key} title={t(`relay.${stat.key}`)}>
+                  <Icon name={stat.icon} size={15} />
+                  <strong className="mono">{statValues[stat.key]}</strong>
+                </div>
+              ))}
             </div>
             <p className="sensor-note">
               {station.batches[0]
@@ -88,7 +115,6 @@ export default function RelayMode({ now }) {
               })}
             </p>
           </section>
-
         </aside>
       </div>
     </div>

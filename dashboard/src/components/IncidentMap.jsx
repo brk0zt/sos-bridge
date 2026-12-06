@@ -1,13 +1,25 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { formatCoords } from '@sos-bridge/i18n';
 import { triageMeta } from '../format.js';
 import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 
-const WIDTH = 100;
-const HEIGHT = 62;
-const PAD_X = 7;
-const PAD_Y = 9;
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
+const CARTO = 'https://{s}.basemaps.cartocdn.com';
+const SATELLITE = `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`;
+const SATELLITE_LABELS = `${CARTO}/light_only_labels/{z}/{x}/{y}{r}.png`;
+const STREETS = `${CARTO}/rastertiles/voyager/{z}/{x}/{y}{r}.png`;
+
+const ESRI_ATTRIBUTION = 'Esri, Maxar, Earthstar Geographics, and the GIS User Community';
+const OSM_ATTRIBUTION = '© OpenStreetMap contributors © CARTO';
+
+function pinHtml(tone, critical, selected) {
+  const pulse = critical ? '<circle class="pin-pulse" cx="12" cy="12" r="11" />' : '';
+  const halo = selected ? '<circle class="pin-halo" cx="12" cy="12" r="13.5" />' : '';
+  return `<svg class="sos-pin marker-${tone} ${selected ? 'is-selected' : ''}" viewBox="0 0 24 32" aria-hidden="true">${pulse}${halo}<path class="pin-body" d="M12 1.6C6.3 1.6 1.6 6.3 1.6 12c0 7.1 10.4 18.4 10.4 18.4S22.4 19.1 22.4 12C22.4 6.3 17.7 1.6 12 1.6z"/><circle class="pin-hole" cx="12" cy="12" r="3.6"/></svg>`;
+}
 
 export default function IncidentMap({ alerts, selectedId, onSelect }) {
   const { t } = useI18n();
@@ -16,33 +28,90 @@ export default function IncidentMap({ alerts, selectedId, onSelect }) {
     [alerts],
   );
   const withoutGps = alerts.length - points.length;
+  const hasGeo = points.length > 0;
 
-  const projection = useMemo(() => {
-    if (points.length === 0) return null;
-    const lats = points.map((alert) => alert.lat);
-    const lngs = points.map((alert) => alert.lng);
-    let minLat = Math.min(...lats);
-    let maxLat = Math.max(...lats);
-    let minLng = Math.min(...lngs);
-    let maxLng = Math.max(...lngs);
+  const mapEl = useRef(null);
+  const mapRef = useRef(null);
+  const markersRef = useRef(null);
+  const tRef = useRef(t);
+  tRef.current = t;
 
-    const minSpan = 0.0012;
-    if (maxLat - minLat < minSpan) {
-      const mid = (maxLat + minLat) / 2;
-      minLat = mid - minSpan / 2;
-      maxLat = mid + minSpan / 2;
+  const signature = points.map((alert) => `${alert.sosKey}:${alert.lat},${alert.lng}`).join('|');
+  const fittedSignature = useRef(null);
+
+  useEffect(() => {
+    const el = mapEl.current;
+    if (!el || !hasGeo) return undefined;
+
+    const map = L.map(el, { zoomControl: true, attributionControl: true });
+    const satellite = L.tileLayer(SATELLITE, { attribution: ESRI_ATTRIBUTION, maxZoom: 19 });
+    const satelliteLabels = L.tileLayer(SATELLITE_LABELS, { attribution: OSM_ATTRIBUTION, maxZoom: 19 });
+    const streets = L.tileLayer(STREETS, { attribution: OSM_ATTRIBUTION, maxZoom: 19 });
+    const satelliteGroup = L.layerGroup([satellite, satelliteLabels]);
+
+    satelliteGroup.addTo(map);
+
+    const tt = tRef.current;
+    L.control
+      .layers(
+        {
+          [tt('dashboard.layerSatellite')]: satelliteGroup,
+          [tt('dashboard.layerStreets')]: streets,
+        },
+        null,
+        { position: 'topright', collapsed: true },
+      )
+      .addTo(map);
+
+    markersRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    fittedSignature.current = null;
+    requestAnimationFrame(() => map.invalidateSize());
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markersRef.current = null;
+    };
+  }, [hasGeo]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = markersRef.current;
+    if (!map || !group) return;
+
+    group.clearLayers();
+    const bounds = [];
+
+    for (const alert of points) {
+      const triage = triageMeta(alert.triage, t);
+      const selected = alert.sosKey === selectedId;
+      const icon = L.divIcon({
+        className: '',
+        html: pinHtml(triage.tone, alert.triage === 'critical', selected),
+        iconSize: [24, 32],
+        iconAnchor: [12, 30],
+      });
+      const marker = L.marker([alert.lat, alert.lng], { icon, keyboard: true });
+      marker.bindTooltip(
+        `${triage.label} · ${alert.victimId} · ${formatCoords(alert.lat, alert.lng, t)}`,
+        { direction: 'top', offset: [0, -30] },
+      );
+      marker.on('click', () => onSelect(alert.sosKey));
+      group.addLayer(marker);
+      bounds.push([alert.lat, alert.lng]);
     }
-    if (maxLng - minLng < minSpan) {
-      const mid = (maxLng + minLng) / 2;
-      minLng = mid - minSpan / 2;
-      maxLng = mid + minSpan / 2;
-    }
 
-    return (lat, lng) => ({
-      x: PAD_X + ((lng - minLng) / (maxLng - minLng)) * (WIDTH - PAD_X * 2),
-      y: HEIGHT - PAD_Y - ((lat - minLat) / (maxLat - minLat)) * (HEIGHT - PAD_Y * 2),
-    });
-  }, [points]);
+    if (signature !== fittedSignature.current) {
+      fittedSignature.current = signature;
+      if (bounds.length === 1) {
+        map.setView(bounds[0], 16, { animate: false });
+      } else if (bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16, animate: false });
+      }
+    }
+    map.invalidateSize();
+  }, [signature, selectedId, points, t, onSelect]);
 
   return (
     <section className="map-panel panel" aria-label={t('dashboard.mapAria')}>
@@ -58,77 +127,19 @@ export default function IncidentMap({ alerts, selectedId, onSelect }) {
       </div>
 
       <div className="map-frame">
-        {points.length === 0 ? (
+        {!hasGeo ? (
           <div className="map-empty">
             <span className="map-empty-ring" aria-hidden="true" />
             <p>{t('dashboard.noGeoAlerts')}</p>
             <p className="muted">{t('dashboard.noGeoBody')}</p>
           </div>
         ) : (
-          <svg
-            className="incident-map"
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            role="img"
+          <div
+            ref={mapEl}
+            className="leaflet-map"
+            role="application"
             aria-label={t('dashboard.mapAriaCount', { count: points.length })}
-          >
-            <defs>
-              <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(122, 152, 190, 0.12)" strokeWidth="0.2" />
-              </pattern>
-              <radialGradient id="map-glow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="rgba(91, 157, 255, 0.18)" />
-                <stop offset="100%" stopColor="rgba(91, 157, 255, 0)" />
-              </radialGradient>
-            </defs>
-
-            <rect width={WIDTH} height={HEIGHT} fill="#0a0f17" rx="2.5" />
-            <rect width={WIDTH} height={HEIGHT} fill="url(#grid)" rx="2.5" />
-            <circle cx={WIDTH / 2} cy={HEIGHT / 2} r="26" fill="url(#map-glow)" />
-
-            <g className="map-rings" aria-hidden="true">
-              <circle cx={WIDTH / 2} cy={HEIGHT / 2} r="12" />
-              <circle cx={WIDTH / 2} cy={HEIGHT / 2} r="22" />
-              <circle cx={WIDTH / 2} cy={HEIGHT / 2} r="32" />
-              <path d={`M ${WIDTH / 2} 4 V ${HEIGHT - 4}`} />
-              <path d={`M 4 ${HEIGHT / 2} H ${WIDTH - 4}`} />
-            </g>
-
-            <text x={WIDTH / 2} y="6.5" textAnchor="middle" className="map-compass">N</text>
-
-            {points.map((alert) => {
-              const position = projection(alert.lat, alert.lng);
-              const triage = triageMeta(alert.triage, t);
-              const selected = alert.sosKey === selectedId;
-              return (
-                <g
-                  key={alert.sosKey}
-                  className={`map-marker marker-${triage.tone} ${selected ? 'is-selected' : ''}`}
-                  transform={`translate(${position.x} ${position.y})`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={t('dashboard.markerAria', {
-                    triage: triage.label,
-                    id: alert.victimId,
-                    coords: formatCoords(alert.lat, alert.lng, t),
-                  })}
-                  onClick={() => onSelect(alert.sosKey)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      onSelect(alert.sosKey);
-                    }
-                  }}
-                >
-                  <title>
-                    {triage.label} · {alert.victimId} · {formatCoords(alert.lat, alert.lng, t)}
-                  </title>
-                  {alert.triage === 'critical' && <circle className="marker-pulse" r="3.1" />}
-                  {selected && <circle className="marker-halo" r="3.4" />}
-                  <circle className="marker-core" r={alert.triage === 'critical' ? 1.5 : 1.15} />
-                </g>
-              );
-            })}
-          </svg>
+          />
         )}
 
         <div className="map-legend" aria-hidden="true">

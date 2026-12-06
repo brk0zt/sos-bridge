@@ -19,6 +19,7 @@ export function useBarometer() {
     let sensor;
     try {
       sensor = new Ctor({ frequency: 1 });
+      sensor.addEventListener('error', () => {});
       sensor.addEventListener('reading', () => {
         const raw = sensor.pressure;
         if (!Number.isFinite(raw) || raw <= 0) return;

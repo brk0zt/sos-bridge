@@ -10,6 +10,7 @@ const en = {
     none: 'None',
     ready: 'ready',
     of: 'of',
+    cancel: 'Cancel',
   },
 
   triage: {
@@ -114,6 +115,9 @@ const en = {
     aria: 'Map preview of the sent location',
     attribution: 'OpenStreetMap contributors',
     offline: 'No map — coordinates sent.',
+    layerSatellite: 'Satellite',
+    layerStreets: 'Map',
+    pickerAria: 'Location picker map',
   },
 
   receipt: {
@@ -161,6 +165,11 @@ const en = {
     groundRef: 'Ground {m} m · floor is approximate',
     details: 'Edit location manually',
     refresh: 'Refresh location',
+    searchAddress: 'Search address…',
+    noResults: 'No results',
+    pickOnMap: 'Pick on map',
+    mapTapHint: 'Tap the map to drop a pin',
+    usePoint: 'Use this point',
   },
 
   relay: {
@@ -180,6 +189,7 @@ const en = {
     statusForwarded: 'Forwarded',
     capturesAria: 'Recent BLE captures',
     bleCaptures: 'BLE captures',
+    locations: 'Locations',
     scanning: 'listening',
     listening: 'Listening for SOS.',
     emptyHint: 'Press SOS in Victim mode on another tab.',
@@ -306,6 +316,8 @@ const en = {
     noGeoAlerts: 'No geolocated alerts yet',
     noGeoBody: 'Victims without a GPS fix still appear in the priority queue.',
     markerAria: '{triage} victim {id}; {coords}',
+    layerSatellite: 'Satellite',
+    layerStreets: 'Map',
     activity: 'Activity',
     liveTag: 'live',
     sseTitle: 'Server-sent event stream',

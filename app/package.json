@@ -13,6 +13,7 @@
     "@capacitor/core": "^8.6.3",
     "@sos-bridge/i18n": "*",
     "@sos-bridge/protocol": "*",
+    "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

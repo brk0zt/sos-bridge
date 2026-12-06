@@ -58,6 +58,7 @@ export default function SosSummary({ receipt, fix, lowPower, onClose }) {
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === 'Escape') {
+        if (document.querySelector('.receipt-overlay')) return;
         event.preventDefault();
         onClose();
         return;

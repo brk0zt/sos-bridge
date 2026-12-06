@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { estimateFloor } from '@sos-bridge/protocol';
 import { formatCoords, formatFloor, formatRelative } from '@sos-bridge/i18n';
 import Icon from './Icon.jsx';
+import PinMap, { DEFAULT_CENTER } from './PinMap.jsx';
+import { reverseGeocode, searchAddress } from '../lib/geocode.js';
 import { useI18n } from '../i18n.jsx';
 
 const GPS_STATUS_KEY = {
@@ -26,20 +28,61 @@ export default function SensorPanel({
   onLocate,
   onManualFix,
   batteryPct,
-  onBatteryChange,
   batterySupported,
   altitudeM,
   altitudeSource,
   groundAltitudeM,
 }) {
   const { t, locale } = useI18n();
-  const [latDraft, setLatDraft] = useState('');
-  const [lngDraft, setLngDraft] = useState('');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pendingPick, setPendingPick] = useState(null);
+  const [confirming, setConfirming] = useState(false);
+  const abortRef = useRef(null);
 
   useEffect(() => {
-    setLatDraft(fix ? String(fix.lat) : '');
-    setLngDraft(fix ? String(fix.lng) : '');
-  }, [fix?.lat, fix?.lng]);
+    const q = query.trim();
+    if (q.length < 3) {
+      setResults([]);
+      setSearching(false);
+      return undefined;
+    }
+    const timer = setTimeout(async () => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setSearching(true);
+      try {
+        setResults(await searchAddress(q, locale, controller.signal));
+      } catch {
+        setResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [query, locale]);
+
+  function pickResult(result) {
+    setQuery('');
+    setResults([]);
+    onManualFix(result.lat, result.lng, { address: result.label });
+  }
+
+  async function confirmPick() {
+    if (!pendingPick || confirming) return;
+    setConfirming(true);
+    try {
+      const address = await reverseGeocode(pendingPick[0], pendingPick[1], locale).catch(() => null);
+      onManualFix(pendingPick[0], pendingPick[1], address ? { address } : {});
+      setPickerOpen(false);
+      setPendingPick(null);
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   const altitudeValue = Number.isFinite(altitudeM) ? altitudeM : null;
   const floor =
@@ -47,13 +90,7 @@ export default function SensorPanel({
       ? estimateFloor(altitudeValue, groundAltitudeM)
       : null;
 
-  function commitManual() {
-    const lat = Number(latDraft);
-    const lng = Number(lngDraft);
-    if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-      onManualFix(Number(lat.toFixed(7)), Number(lng.toFixed(7)));
-    }
-  }
+  const showResults = query.trim().length >= 3;
 
   return (
     <div className="sensor-panel">
@@ -79,42 +116,79 @@ export default function SensorPanel({
 
         <p className="sensor-value mono">{formatCoords(fix?.lat ?? null, fix?.lng ?? null, t)}</p>
         <p className="sensor-note">
+          {fix?.address ? `${fix.address} · ` : ''}
           {fix?.accuracy ? `${t('sensor.accuracy', { m: fix.accuracy })} · ` : ''}
           {fix?.capturedAt ? formatRelative(fix.capturedAt, locale) : t('sensor.noCoords')}
         </p>
 
-        <details className="sensor-details">
-          <summary>
-            <Icon name="pencil" size={13} />
-            {t('sensor.details')}
-          </summary>
-          <div className="coord-row">
-            <label>
-              <span>{t('sensor.latitude')}</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.0000001"
-                value={latDraft}
-                onChange={(event) => setLatDraft(event.target.value)}
-                onBlur={commitManual}
-                placeholder="37.5753"
-              />
-            </label>
-            <label>
-              <span>{t('sensor.longitude')}</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.0000001"
-                value={lngDraft}
-                onChange={(event) => setLngDraft(event.target.value)}
-                onBlur={commitManual}
-                placeholder="37.3229"
-              />
-            </label>
+        <div className="address-search">
+          <Icon name="search" size={14} />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('sensor.searchAddress')}
+            aria-label={t('sensor.searchAddress')}
+          />
+        </div>
+
+        {showResults && results.length > 0 && (
+          <ul className="address-results">
+            {results.map((result) => (
+              <li key={`${result.lat},${result.lng}`}>
+                <button type="button" onClick={() => pickResult(result)}>
+                  {result.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {showResults && !searching && results.length === 0 && (
+          <p className="sensor-note">{t('sensor.noResults')}</p>
+        )}
+
+        <button
+          type="button"
+          className="location-map-toggle"
+          onClick={() => setPickerOpen((value) => !value)}
+          aria-expanded={pickerOpen}
+        >
+          <Icon name="map" size={15} />
+          {t('sensor.pickOnMap')}
+        </button>
+
+        {pickerOpen && (
+          <div className="location-picker">
+            <p className="sensor-note">{t('sensor.mapTapHint')}</p>
+            <PinMap
+              picked={pendingPick}
+              onPick={setPendingPick}
+              center={fix ? [fix.lat, fix.lng] : DEFAULT_CENTER}
+              zoom={fix ? 15 : 11}
+              height={180}
+            />
+            <div className="picker-actions">
+              <button
+                type="button"
+                className="relay-primary"
+                onClick={confirmPick}
+                disabled={!pendingPick || confirming}
+              >
+                {confirming ? '…' : t('sensor.usePoint')}
+              </button>
+              <button
+                type="button"
+                className="relay-ghost"
+                onClick={() => {
+                  setPickerOpen(false);
+                  setPendingPick(null);
+                }}
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
           </div>
-        </details>
+        )}
       </section>
 
       <section className="sensor-block">
@@ -124,23 +198,14 @@ export default function SensorPanel({
           </span>
           <span className="sr-only">{t('sensor.battery')}</span>
           <span className="sensor-status">
-            {batterySupported ? t('sensor.deviceSensor') : t('sensor.manualValue')}
+            {batterySupported ? t('sensor.deviceSensor') : t('common.none')}
           </span>
           <strong
             className={`sensor-badge mono ${batteryPct < 15 ? 'is-critical' : batteryPct < 40 ? 'is-low' : ''}`}
           >
-            {batteryPct}%
+            {Number.isFinite(batteryPct) ? `${Math.round(batteryPct)}%` : '—'}
           </strong>
         </header>
-        <input
-          type="range"
-          min="1"
-          max="100"
-          step="1"
-          value={batteryPct}
-          onChange={(event) => onBatteryChange(Number(event.target.value))}
-          aria-label={t('sensor.batteryAria')}
-        />
       </section>
 
       <section className="sensor-block">

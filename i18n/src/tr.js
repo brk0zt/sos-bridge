@@ -10,6 +10,7 @@ const tr = {
     none: 'Yok',
     ready: 'hazır',
     of: '/',
+    cancel: 'Vazgeç',
   },
 
   triage: {
@@ -114,6 +115,9 @@ const tr = {
     aria: 'Gönderilen konumun harita önizlemesi',
     attribution: 'OpenStreetMap katkıda bulunanlar',
     offline: 'Harita yok — koordinatlar gönderildi.',
+    layerSatellite: 'Uydu',
+    layerStreets: 'Harita',
+    pickerAria: 'Konum seçimi haritası',
   },
 
   receipt: {
@@ -161,6 +165,11 @@ const tr = {
     groundRef: 'Zemin {m} m · kat yaklaşık',
     details: 'Elle düzenle',
     refresh: 'Konumu yenile',
+    searchAddress: 'Adres ara…',
+    noResults: 'Sonuç bulunamadı',
+    pickOnMap: 'Haritada seç',
+    mapTapHint: 'Noktayı işaretlemek için haritaya dokun',
+    usePoint: 'Bu konum',
   },
 
   relay: {
@@ -180,6 +189,7 @@ const tr = {
     statusForwarded: 'İletildi',
     capturesAria: 'Son BLE yakalamaları',
     bleCaptures: 'BLE yakalamaları',
+    locations: 'Konumlar',
     scanning: 'dinleniyor',
     listening: 'SOS dinleniyor.',
     emptyHint: 'Başka sekmede Mağdur modunda SOS’a bas.',
@@ -306,6 +316,8 @@ const tr = {
     noGeoAlerts: 'Henüz konumlu uyarı yok',
     noGeoBody: 'GPS konumu olmayan mağdurlar yine de öncelik kuyruğunda görünür.',
     markerAria: '{triage} mağdur {id}; {coords}',
+    layerSatellite: 'Uydu',
+    layerStreets: 'Harita',
     activity: 'Etkinlik',
     liveTag: 'canlı',
     sseTitle: 'Sunucu gönderimli olay akışı',
